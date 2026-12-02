@@ -43,8 +43,10 @@ const groveLane = (z) => GROVE.x + (z - GROVE.z) * 0.2 + Math.sin(z * 0.7) * 0.5
 const TERRACES = [[3.5, 3.2, 6.2, 3.3, 1], [-18.5, -5.6, 4.6, 2.8, 2.4], [24.5, 1.5, 6, 3.2, 4], [10, -23, 6.5, 3, 5.2], [-3.5, -21, 4.4, 2.5, 3.1], [-22, 8, 6.5, 3, 0.6], [14, 9.5, 7, 3, 2.2]];   // 이끼 둔덕
 const GARDEN = { x: -15.5, z: -25.5, w: 8.5, d: 4.6, a: -0.12 };        // 가레산스이(돌 정원)
 
-const H = createHarness({ ground: C.ground, view: { pitch: 47, dist: 78, target: [-2, 1.5, -8.5] }, play: false, roam: true, autoOpen: false,
-  lens: { focusBand: 0.58, ramp: 0.45, maxBlur: 8, sharpen: 0.5, ao: 1.6, grain: 0.02 }, light: { leak: '#96603a' } });
+// 세로로 좁은 화면(휴대폰)은 카메라를 멀리 두어 여섯 곳이 한 화면에 들어오게 한다.
+const TALL = innerWidth / innerHeight < 0.8;
+const H = createHarness({ ground: C.ground, view: { pitch: 47, dist: TALL ? 180 : 78, target: TALL ? [-4.5, 1.5, -8] : [-2, 1.5, -8.5] }, play: false, roam: true, autoOpen: false,
+  lens: { ...(TALL ? { taps: 24 } : {}), focusBand: 0.58, ramp: 0.45, maxBlur: 8, sharpen: 0.5, ao: 1.6, grain: 0.02 }, light: { leak: '#96603a' } });
 const V3 = H.THREE.Vector3;
 // 종이 질감과 겹: 모든 인쇄에 종이 섬유 결을 올리고, 붙인 층마다 그림자와 밝은 단면을 1.5배 깊게 준다.
 const fibre = (P) => P.draw((g) => {
@@ -462,18 +464,19 @@ const PIN = [0, 1, 2].map(() => { const [pts, paint] = pinePiece(); return { pts
 const PROP = {};                                                       // 풀·붓꽃·바위·석등도 몇 벌만 인쇄해 여러 번 쓴다
 for (const [k, n] of [['tuft', 6], ['iris', 5], ['rock', 6], ['lantern', 2]]) PROP[k] = Array.from({ length: n }, () => { const [pts, paint] = K[k](); return { pts, m: printed(pts, paint) }; });
 const prop = (k, o) => { const t = PROP[k][Math.floor(rnd() * PROP[k].length)]; return popup(t.pts, null, { materials: t.m, ...o }); };
+const GS = TALL ? 4.3 : 3.3, GS2 = TALL ? 4.4 : 2.1;                      // 휴대폰은 조각 수를 줄여 가볍게
 const trees = [], placed = [], bushes = [];
 let lanterns = 0;
-for (let gz = -46; gz <= 16; gz += 3.3) for (let gx = -48; gx <= 48; gx += 3.3) {
+for (let gz = TALL ? -84 : -46; gz <= (TALL ? 56 : 16); gz += GS) for (let gx = -48; gx <= 48; gx += GS) {
   rnd = P2.rng(cellSeed(gx, gz, 19));
   const x = gx + (rnd() - 0.5) * 2.6, z = gz + (rnd() - 0.5) * 2.6, l = lush(x, z);
   if (!H.inFrame(x, z, 0.34, 4) || l < 0.27 || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < 3.0)) continue;
   placed.push([x, z]);
-  if (l > 0.4 && free(x, z, 1.2) && !inFront(x, z) && trees.every(([tx, tz]) => Math.hypot(x - tx, z - tz) > 4.3)) {
+  if (l > 0.4 && free(x, z, 1.2) && !inFront(x, z) && trees.every(([tx, tz]) => Math.hypot(x - tx, z - tz) > (TALL ? 6.4 : 4.3))) {
     trees.push([x, z]);
     const t = rnd() < 0.68 ? SAK[Math.floor(rnd() * SAK.length)] : PIN[Math.floor(rnd() * PIN.length)];
     popup(t.pts, null, { materials: t.m, x, z, cross: true, scale: 0.85 + rnd() * 0.35, sway: 0.7 });
-  } else if (free(x, z, 0.9)) {
+  } else if (free(x, z, 0.9) && (!TALL || Math.abs(z + 8) < 16 || rnd() < 0.4)) {
     const kinds = ['bush', 'rock', 'tuft', 'iris', 'tuft', 'bush', 'lantern'].sort(() => rnd() - 0.5).slice(0, 3 + Math.floor(rnd() * 2));
     clusterLayout(x, z, { n: kinds.length, size: 5.2, seed: cellSeed(gx, gz, 5) & 1023 }).forEach((c, i) => {
       if (!free(c.x, c.z, 0.2)) return;
@@ -484,7 +487,7 @@ for (let gz = -46; gz <= 16; gz += 3.3) for (let gx = -48; gx <= 48; gx += 3.3) 
     });
   }
 }
-for (let gz = -30; gz <= 12; gz += 2.1) for (let gx = -40; gx <= 40; gx += 2.1) {   // 무리 사이의 낮은 풀과 돌
+for (let gz = TALL ? -70 : -30; gz <= (TALL ? 48 : 12); gz += GS2) for (let gx = -40; gx <= 40; gx += GS2) {   // 무리 사이의 낮은 풀과 돌
   rnd = P2.rng(cellSeed(gx, gz, 69));
   const x = gx + (rnd() - 0.5) * 1.6, z = gz + (rnd() - 0.5) * 1.6;
   if (!H.inFrame(x, z, 0.1, 1) || lush(x, z) < 0.3 || !free(x, z, 0.3) || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < 1.9)) continue;
