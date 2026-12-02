@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>종이로 펼친 교토</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --paper: #f7f0df; --paper-2: #efe5cc; --ink: #33221a; --ink-soft: #6b5546; --red: #cf4a32; --red-deep: #a8371f; --gold: #b98a26; --line: rgba(51, 34, 26, .16);
+    --shadow: 0 2px 0 rgba(90, 58, 32, .18), 0 10px 26px rgba(90, 58, 32, .28);
+    --serif: "AppleMyungjo", "Nanum Myeongjo", "Noto Serif KR", "Batang", serif; --sans: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d3d2b2; color: var(--ink); font-family: var(--sans); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas.over { cursor: pointer; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #2f6f8a; outline-offset: 2px; }
+
+  .title { position: fixed; left: 20px; top: 16px; z-index: 6; padding: 12px 18px 13px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); transform: rotate(-1.2deg); }
+  .title h1 { margin: 0; font: 700 22px/1.2 var(--serif); letter-spacing: .02em; }
+  .title h1 span { color: var(--red); }
+  .title p { margin: 4px 0 0; font-size: 13px; color: var(--ink-soft); }
+
+  .fold { position: fixed; right: 20px; top: 18px; z-index: 6; padding: 9px 15px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); font-size: 14px; font-weight: 600; }
+  .fold:hover { background: #fff8e8; }
+
+  #pins { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  .pin { position: absolute; left: 0; top: 0; pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; opacity: 0; transition: opacity .35s; will-change: transform; }
+  .pin.show { opacity: 1; }
+  .pin i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--red); color: #fff7e6; font: 700 15px/1 var(--serif); font-style: normal; border: 2px solid #fff3d8; box-shadow: 0 2px 0 var(--red-deep), 0 5px 10px rgba(60, 30, 10, .4); transition: transform .18s; }
+  .pin b { margin-top: -15px; padding: 4px 9px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(60, 30, 10, .25); }
+  .pin:hover i, .pin.on i { transform: scale(1.18); }
+  .pin.on i { background: var(--ink); box-shadow: 0 2px 0 #000, 0 5px 10px rgba(60, 30, 10, .4); }
+  .pin.on b { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .chips { position: fixed; left: 50%; bottom: 18px; z-index: 6; transform: translateX(-50%); display: flex; gap: 6px; padding: 7px; max-width: calc(100vw - 24px); overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); scrollbar-width: none; }
+  .chips button { flex: none; padding: 7px 13px 7px 8px; border: 0; border-radius: 999px; background: none; font-size: 13.5px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .chips button em { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--paper-2); font: 700 12px/1 var(--serif); font-style: normal; }
+  .chips button:hover { background: var(--paper-2); }
+  .chips button.on { background: var(--red); color: #fff7e6; }
+  .chips button.on em { background: #fff3d8; color: var(--red-deep); }
+
+  .panel { position: fixed; right: 20px; top: 76px; bottom: 84px; z-index: 7; width: 372px; max-width: calc(100vw - 40px); display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow);
+    transform: translateX(calc(100% + 40px)) rotate(1.5deg); transition: transform .42s cubic-bezier(.2, .9, .25, 1.08); }
+  .panel.open { transform: none; }
+  .panel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 6px 6px 0 0; background: repeating-linear-gradient(90deg, var(--red) 0 14px, var(--red-deep) 14px 28px); }
+  .panel header { padding: 24px 22px 12px; border-bottom: 1px dashed var(--line); }
+  .panel .no { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--red); color: #fff7e6; font: 700 15px/1 var(--serif); vertical-align: 4px; margin-right: 8px; }
+  .panel h2 { display: inline; margin: 0; font: 700 25px/1.25 var(--serif); }
+  .panel .ja { margin: 6px 0 0; font: 15px/1.4 var(--serif); color: var(--ink-soft); }
+  .panel .area { display: inline-block; margin-top: 9px; padding: 3px 9px; border-radius: 3px; background: var(--paper-2); font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+  .panel .scroll { flex: 1; overflow-y: auto; padding: 16px 22px 8px; }
+  .panel .lead { margin: 0 0 12px; font: 600 17px/1.55 var(--serif); }
+  .panel .body { margin: 0 0 16px; font-size: 15px; line-height: 1.75; word-break: keep-all; }
+  .panel dl { margin: 0 0 16px; border-top: 1px solid var(--line); }
+  .panel dl div { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .panel dt { flex: none; width: 82px; font-weight: 700; color: var(--gold); }
+  .panel dd { margin: 0; word-break: keep-all; }
+  .panel .tip { margin: 0 0 14px; padding: 12px 14px; background: var(--paper-2); border-left: 4px solid var(--red); border-radius: 0 4px 4px 0; font-size: 14px; line-height: 1.65; word-break: keep-all; }
+  .panel .tip strong { display: block; margin-bottom: 2px; color: var(--red-deep); }
+  .panel footer { display: flex; gap: 8px; padding: 12px 22px 16px; border-top: 1px dashed var(--line); }
+  .panel footer button { flex: 1; padding: 10px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fffaf0; font-size: 14px; font-weight: 600; }
+  .panel footer button:hover { background: var(--paper-2); }
+  .panel .close { position: absolute; right: 10px; top: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; font-size: 22px; line-height: 1; color: var(--ink-soft); }
+  .panel .close:hover { background: var(--paper-2); color: var(--ink); }
+
+  .hint { position: fixed; left: 20px; bottom: 22px; z-index: 5; font: italic 13px/1.3 var(--serif); color: #fff8e6; text-shadow: 0 1px 3px #5a3a20; pointer-events: none; }
+  .loading { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #d3d2b2; font: 600 18px var(--serif); color: var(--ink-soft); transition: opacity .5s; }
+  .loading.done { opacity: 0; pointer-events: none; }
+
+  @media (max-width: 760px) {
+    .title { left: 12px; top: 10px; padding: 9px 13px; } .title h1 { font-size: 18px; } .title p { display: none; }
+    .fold { right: 12px; top: 12px; padding: 8px 12px; }
+    .hint { display: none; }
+    .chips { bottom: 10px; }
+    .pin b { display: none; }
+    .panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-width: none; max-height: 56vh; transform: translateY(calc(100% + 20px)); }
+    .panel.open { transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .panel, .pin, .pin i { transition: none; } }
+</style>
+<!-- "papercraft/"는 lib/ 폴더가 들어 있는 곳(이 폴더)을 가리킨다 -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "papercraft/": "./" } }</script>
+</head>
+<body>
+<div class="loading" id="loading">종이를 접는 중…</div>
+
+<div class="title">
+  <h1>종이로 펼친 <span>교토</span></h1>
+  <p>관광지나 번호를 누르면 설명이 펼쳐집니다</p>
+</div>
+<button class="fold" id="fold" type="button">지도 접기</button>
+
+<div id="pins"></div>
+<nav class="chips" id="chips" aria-label="관광지 목록"></nav>
+
+<aside class="panel" id="panel" aria-live="polite" aria-hidden="true">
+  <button class="close" id="close" type="button" aria-label="설명 닫기">×</button>
+  <header>
+    <span class="no" id="p-no"></span><h2 id="p-name"></h2>
+    <p class="ja" id="p-ja"></p>
+    <span class="area" id="p-area"></span>
+  </header>
+  <div class="scroll" id="p-scroll">
+    <p class="lead" id="p-lead"></p>
+    <p class="body" id="p-body"></p>
+    <dl id="p-facts"></dl>
+    <p class="tip"><strong>여행 팁</strong><span id="p-tip"></span></p>
+  </div>
+  <footer>
+    <button id="prev" type="button">← 이전</button>
+    <button id="next" type="button">다음 →</button>
+  </footer>
+</aside>
+
+<div class="hint" id="hint">끌어서 둘러보기 · 관광지를 눌러 설명 보기</div>
+
+<script type="module" src="./scene.js"></script>
+<script type="module">
+  // 화면 UI: 핀, 목록, 설명 패널. 장면은 window.kyoto(scene.js)로만 다룬다.
+  const K = window.kyoto;
+  const $ = (id) => document.getElementById(id);
+  if (!K) { $('loading').textContent = '장면을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.'; throw new Error('scene not ready'); }
+  const places = K.places, pinsEl = $('pins'), chipsEl = $('chips'), panel = $('panel');
+  let current = null;
+
+  const pins = {}, chips = {};
+  for (const p of places) {
+    const pin = document.createElement('button'); pin.type = 'button'; pin.className = 'pin'; pin.setAttribute('aria-label', `${p.no}. ${p.name} 설명 보기`);
+    pin.innerHTML = `<i>${p.no}</i><b>${p.name}</b>`; pin.addEventListener('click', () => select(p.id)); pinsEl.appendChild(pin); pins[p.id] = pin;
+    const chip = document.createElement('button'); chip.type = 'button'; chip.innerHTML = `<em>${p.no}</em>${p.name}`; chip.addEventListener('click', () => select(p.id)); chipsEl.appendChild(chip); chips[p.id] = chip;
+  }
+
+  function select(id) {
+    if (!K.open || (id && !pins[id].classList.contains('show'))) return;   // 아직 서지 않은 곳은 고르지 않는다
+    current = id;
+    for (const p of places) { pins[p.id].classList.toggle('on', p.id === id); chips[p.id].classList.toggle('on', p.id === id); }
+    if (!id) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); K.focus(null); return; }
+    const p = places.find((q) => q.id === id);
+    $('p-no').textContent = p.no; $('p-name').textContent = p.name; $('p-ja').textContent = p.ja; $('p-area').textContent = p.area;
+    $('p-lead').textContent = p.lead; $('p-body').textContent = p.body; $('p-tip').textContent = p.tip;
+    $('p-facts').replaceChildren(...p.facts.map(([k, v]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); return d; }));
+    $('p-scroll').scrollTop = 0;
+    panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false');
+    chips[id].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    // 패널이 가리는 쪽을 비켜서 잡는다: 넓은 화면은 오른쪽 패널, 좁은 화면은 아래 시트
+    if (innerWidth > 760) K.focus(id, [6.5, 0]); else K.focus(id, [0, 6], 1, 64);   // 세로로 좁은 화면은 그 관광지를 한가운데로
+  }
+  const step = (d) => { const i = places.findIndex((p) => p.id === current); select(places[(i + d + places.length) % places.length].id); };
+  $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1)); $('close').addEventListener('click', () => select(null));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); else if (current && e.key === 'ArrowRight') step(1); else if (current && e.key === 'ArrowLeft') step(-1); });
+
+  // 종이 조각을 직접 누르기: 끌지 않고 뗀 경우에만 고른다
+  let down = null;
+  K.canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  addEventListener('pointerup', (e) => {
+    if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
+    if (moved > 6 || e.target !== K.canvas) return;
+    const id = K.pick(e.clientX, e.clientY);
+    if (id) select(id); else if (current) select(null);
+  });
+  let hoverAt = 0;
+  K.canvas.addEventListener('pointermove', (e) => { const now = performance.now(); if (down || now - hoverAt < 60) return; hoverAt = now; K.canvas.classList.toggle('over', K.open && !!K.pick(e.clientX, e.clientY)); });
+
+  // 접기 / 펼치기
+  const showPin = (id, on) => pins[id].classList.toggle('show', on);
+  K.onRise = (id) => showPin(id, true);                                // 관광지가 일어서면 그 핀이 붙는다
+  K.onOpen = (open) => { $('fold').textContent = open ? '지도 접기' : '지도 펼치기'; if (!open) { for (const p of places) showPin(p.id, false); select0(); } };
+  const select0 = () => { current = null; for (const p of places) { pins[p.id].classList.remove('on'); chips[p.id].classList.remove('on'); } panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); K.focus(null); };
+  $('fold').addEventListener('click', () => K.toggleFold());
+  if (K.open) K.onOpen(true);
+
+  // 핀을 종이 위 제자리에 붙여 둔다
+  (function place() {
+    for (const p of places) { const s = K.screenOf(p.id); pins[p.id].style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`; pins[p.id].style.visibility = s.visible ? '' : 'hidden'; }
+    requestAnimationFrame(place);
+  })();
+  $('loading').classList.add('done');
+  if (new URLSearchParams(location.search).has('capture')) { $('hint').remove(); }
+</script>
+</body>
+</html>
